@@ -26,7 +26,10 @@ const callMl = async (path, { method = "GET", body, timeoutMs = 30000 } = {}) =>
   try {
     res = await fetch(`${ML_URL}${path}`, {
       method,
-      headers: body ? { "Content-Type": "application/json" } : undefined,
+      headers: {
+        ...(body ? { "Content-Type": "application/json" } : {}),
+        ...(process.env.ML_API_KEY ? { "X-ML-Key": process.env.ML_API_KEY } : {}),
+      },
       body: body ? JSON.stringify(body) : undefined,
       signal: controller.signal,
     });
@@ -39,7 +42,10 @@ const callMl = async (path, { method = "GET", body, timeoutMs = 30000 } = {}) =>
 
   const data = await res.json().catch(() => null);
   if (!res.ok) {
-    throw new MlError(extractMessage(data, res.status), res.status >= 500 ? 502 : res.status);
+    // an ML 401/403 means the gateway is misconfigured, not that the user's login expired:
+    // never pass it on as 401, or the app would log the user out
+    const code = res.status >= 500 || res.status === 401 || res.status === 403 ? 502 : res.status;
+    throw new MlError(extractMessage(data, res.status), code);
   }
   return data;
 };

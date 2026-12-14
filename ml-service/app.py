@@ -21,6 +21,21 @@ MEAL_MODEL_PATH = BASE / "models" / "meal_model.joblib"
 USD_TO_NPR = 152.0
 
 app = FastAPI(title="TrailMind Budget Service", version="3.0.0")
+
+import hmac
+import os
+from fastapi.responses import JSONResponse
+
+
+@app.middleware("http")
+async def require_ml_key(request, call_next):
+    """If ML_API_KEY is set, every route except /health needs the matching X-ML-Key header."""
+    key = os.getenv("ML_API_KEY")
+    if key and request.url.path != "/health":
+        sent = request.headers.get("x-ml-key", "")
+        if not hmac.compare_digest(sent.encode(), key.encode()):
+            return JSONResponse({"detail": "Unauthorized"}, status_code=401)
+    return await call_next(request)
 model = None
 meal_model = None
 

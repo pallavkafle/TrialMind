@@ -1,0 +1,13 @@
+@"
+pandas==2.2.2
+numpy==1.26.4
+scikit-learn==1.5.1
+joblib==1.4.2
+fastapi==0.112.0
+uvicorn==0.30.5
+pydantic==2.14.3
+langchain-core==1.7.6
+langchain-google-genai==4.4.3
+python-dotenv==1.2.4
+transformers==5.22.2
+"@ | Set-Content ml-service\requirements-runtime.txt -Encoding ascii
