@@ -90,7 +90,7 @@ object ApiClient {
             .addInterceptor(authInterceptor)
             .addInterceptor(sessionInterceptor)
             .addInterceptor(logging)
-            .connectTimeout(10, TimeUnit.SECONDS)
+            .connectTimeout(30, TimeUnit.SECONDS)
             .readTimeout(130, TimeUnit.SECONDS) // itinerary generation can take up to about 2 minutes
             .build()
     }
