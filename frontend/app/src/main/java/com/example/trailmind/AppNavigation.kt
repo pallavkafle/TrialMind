@@ -20,7 +20,11 @@ import android.net.Uri
 import android.widget.Toast
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavType
@@ -29,6 +33,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.example.trailmind.data.local.TokenStore
+import com.example.trailmind.data.remote.ServerWake
 import com.example.trailmind.data.remote.SessionEvents
 import com.example.trailmind.data.repository.AuthRepository
 import com.example.trailmind.data.repository.SessionState
@@ -49,6 +54,7 @@ import com.example.trailmind.ui.plan.ItineraryScreen
 import com.example.trailmind.ui.plan.PlanTripScreen
 import com.example.trailmind.ui.plan.PlanTripViewModel
 import com.example.trailmind.ui.splash.SplashScreen
+import com.example.trailmind.ui.splash.SplashStatus
 import com.example.trailmind.ui.theme.StatusBarIcons
 import com.example.trailmind.ui.trips.MyTripsScreen
 import com.example.trailmind.ui.trips.SavedTripScreen
@@ -144,10 +150,25 @@ fun AppNavigator() {
     NavHost(navController = navController, startDestination = Routes.SPLASH) {
 
         composable(Routes.SPLASH) {
-            // the login check and the minimum splash time run together, not one after the other
-            LaunchedEffect(Unit) {
+            var status by remember { mutableStateOf(SplashStatus.Starting) }
+            var attempt by remember { mutableIntStateOf(0) }
+            var hasToken by remember { mutableStateOf(false) }
+
+            // the server check, the login check and the minimum splash time run together
+            LaunchedEffect(attempt) {
+                status = SplashStatus.Starting
                 val started = System.currentTimeMillis()
                 val hadToken = withContext(Dispatchers.IO) { tokenStore.getToken() != null }
+                hasToken = hadToken
+                if (!ServerWake.hasNetwork(context)) {
+                    // offline: a saved login still opens the app on cached data
+                    goClearingStack(if (hadToken) Routes.HOME else Routes.LOGIN)
+                    return@LaunchedEffect
+                }
+                if (!ServerWake.awaitReady(onSlow = { status = SplashStatus.Waking })) {
+                    status = SplashStatus.Failed
+                    return@LaunchedEffect
+                }
                 val state = if (hadToken) {
                     // wait at most 3 seconds; if the server cannot be reached the user still gets in
                     withTimeoutOrNull(3000) { authRepo.validateSession() } ?: SessionState.UNKNOWN
@@ -161,7 +182,11 @@ fun AppNavigator() {
                 }
                 goClearingStack(if (state == SessionState.LOGGED_OUT) Routes.LOGIN else Routes.HOME)
             }
-            SplashScreen()
+            SplashScreen(
+                status = status,
+                onRetry = { attempt++ },
+                onContinue = if (hasToken) { { goClearingStack(Routes.HOME) } } else null
+            )
         }
 
         composable(Routes.LOGIN) {

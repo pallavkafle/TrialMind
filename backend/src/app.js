@@ -12,6 +12,7 @@ const favoriteRoutes = require("./routes/favoriteRoutes");
 const placeRoutes = require("./routes/placeRoutes");
 const adminRoutes = require("./routes/adminRoutes");
 const errorHandler = require("./middleware/errorHandler");
+const { callMl } = require("./services/mlClient");
 const {
   helmetMw, corsMw, httpsOnly, apiLimiter, authLimiter, mlLimiter, itineraryLimiter, reviewLimiter,
 } = require("./middleware/security");
@@ -28,9 +29,10 @@ app.use(express.json({ limit: "200kb" }));
 app.use(express.urlencoded({ extended: true }));
 
 // quick sanity check from the browser / emulator
-app.get("/api/health", (req, res) =>
-  res.json({ success: true, message: "TrailMind API is running" })
-);
+app.get("/api/health", (req, res) => {
+  callMl("/health").catch(() => {}); // wakes the ML service if it is asleep; the answer is not awaited
+  res.json({ success: true, message: "TrailMind API is running" });
+});
 
 app.use("/api/auth/login", authLimiter);
 app.use("/api/auth/register", authLimiter);
