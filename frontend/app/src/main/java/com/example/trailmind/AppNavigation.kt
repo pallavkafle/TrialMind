@@ -47,6 +47,7 @@ import com.example.trailmind.ui.places.PlacesViewModel
 import com.example.trailmind.ui.places.WriteReviewScreen
 import com.example.trailmind.ui.plan.ItineraryScreen
 import com.example.trailmind.ui.plan.PlanTripScreen
+import com.example.trailmind.ui.plan.PlanWizardScreen
 import com.example.trailmind.ui.plan.PlanTripViewModel
 import com.example.trailmind.ui.splash.SplashScreen
 import com.example.trailmind.ui.theme.StatusBarIcons
@@ -230,8 +231,7 @@ fun AppNavigator() {
 
         composable(Routes.TRIP_WIZARD) {
             val nationality = remember { nationalityCategory(tokenStore.getUser()?.nationality) }
-            PlanTripScreen(
-                isChat = false,
+            PlanWizardScreen(
                 defaultNationality = nationality,
                 onBack = { navController.popBackStack() },
                 onResult = { navController.navigate(Routes.ITINERARY) },
