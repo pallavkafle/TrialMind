@@ -119,8 +119,10 @@ fun AppNavigator() {
         MapActions(
             showAll = { mapVm.showAll(); navController.navigate(Routes.MAP) },
             showRoute = { stops -> mapVm.showRoute(stops); navController.navigate(Routes.MAP) },
-            focus = { name -> mapVm.focus(name); navController.navigate(Routes.MAP) }
+            focus = { name -> mapVm.focus(name); navController.navigate(Routes.MAP) },
+            showRouteFrom = { stops, city -> mapVm.showRouteFrom(stops, city); navController.navigate(Routes.MAP) }
         )
+
     }
 
     // go to a route and drop everything behind it, so Back can't return to login/splash

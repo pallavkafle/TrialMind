@@ -171,7 +171,7 @@ fun ItineraryScreen(
 
             Spacer(Modifier.height(10.dp))
             OutlinedButton(
-                onClick = { mapActions.showRoute(data.route.stops) },
+                onClick = { mapActions.showRouteFrom(data.route.stops, request.starting_city) },
                 modifier = Modifier.fillMaxWidth().height(48.dp),
                 shape = RoundedCornerShape(14.dp)
             ) {
