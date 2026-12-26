@@ -9,6 +9,7 @@ import com.example.trailmind.ui.account.FavoritesViewModel
 import com.example.trailmind.ui.account.FavoritesToaster
 import com.example.trailmind.ui.account.AppActions
 import com.example.trailmind.ui.chat.ChatTripScreen
+import com.example.trailmind.ui.chat.ChatBotScreen
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.Dispatchers
 import com.example.trailmind.ui.map.MapViewModel
@@ -222,11 +223,13 @@ fun AppNavigator() {
 
         composable(Routes.TRIP_CHAT) {
             val nationality = remember { nationalityCategory(tokenStore.getUser()?.nationality) }
-            ChatTripScreen(
+            ChatBotScreen(
                 defaultNationality = nationality,
                 onBack = { navController.popBackStack() },
                 onResult = { navController.navigate(Routes.ITINERARY) },
                 onUseForm = { navController.navigate(Routes.TRIP_WIZARD) },
+                onShowRoute = { stops, city -> mapVm.showRouteFrom(stops, city); navController.navigate(Routes.MAP) },
+                onShowHotels = { name -> navController.navigate(Routes.hotels(name)) },
                 planVm = planVm
             )
         }

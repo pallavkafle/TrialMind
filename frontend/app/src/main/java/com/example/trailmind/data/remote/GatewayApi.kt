@@ -7,6 +7,9 @@ import com.example.trailmind.data.remote.dto.UpdateProfileRequest
 import com.example.trailmind.data.remote.dto.AuthResponse
 import retrofit2.http.PUT
 import com.example.trailmind.data.remote.dto.ParsedTripDto
+import com.example.trailmind.data.remote.dto.ChatReplyDto
+import com.example.trailmind.data.remote.dto.ChatTurnDto
+import com.example.trailmind.data.remote.dto.TurnRequestBody
 import com.example.trailmind.data.remote.dto.ParseTripRequest
 import com.example.trailmind.data.remote.dto.BudgetRequest
 import com.example.trailmind.data.remote.dto.BudgetResponse
@@ -121,7 +124,13 @@ interface GatewayApi {
     // free-text trip request -> checked fields (login required)
     @POST("api/ml/parse-trip")
     suspend fun parseTrip(@Body body: ParseTripRequest): Response<ApiEnvelope<ParsedTripDto>>
+    // chat turn: reads the user's messages and answers with a question, a plan request, a card or "chat"
+    @POST("api/ml/chat/turn")
+    suspend fun chatTurn(@Body body: TurnRequestBody): Response<ApiEnvelope<ChatTurnDto>>
 
+    // general questions (no streaming yet)
+    @POST("api/ml/chat")
+    suspend fun chatReply(@Body body: TurnRequestBody): Response<ApiEnvelope<ChatReplyDto>>
     // profile (login required): answers { success, user }
     @PUT("api/auth/me")
     suspend fun updateMe(@Body body: UpdateProfileRequest): Response<AuthResponse>
