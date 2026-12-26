@@ -1,0 +1,19 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "services": {
+    "backend": {
+      "root": "backend/",
+      "framework": "express",
+      "entrypoint": "src/server.js",
+      "bindings": [
+        { "type": "service", "service": "ml", "format": "url", "env": "ML_SERVICE_URL" }
+      ]
+    },
+    "ml": {
+      "root": "ml-service/",
+      "framework": "fastapi",
+      "entrypoint": "app:app"
+    }
+  },
+  "rewrites": [{ "source": "/(.*)", "destination": { "service": "backend" } }]
+}
