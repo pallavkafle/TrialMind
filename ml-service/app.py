@@ -247,3 +247,10 @@ app.include_router(build_safety_router())
 
 from parse_trip import build_parse_router
 app.include_router(build_parse_router(CITIES))
+
+
+from chat import router as chat_router
+app.include_router(chat_router)
+
+from chat_turn import build_chat_turn_router
+app.include_router(build_chat_turn_router(CITIES))
