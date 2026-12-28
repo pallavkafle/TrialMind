@@ -9,6 +9,7 @@ import com.example.trailmind.ui.account.FavoritesViewModel
 import com.example.trailmind.ui.account.FavoritesToaster
 import com.example.trailmind.ui.account.AppActions
 import com.example.trailmind.ui.chat.ChatTripScreen
+import com.example.trailmind.ui.chat.ChatBotScreen
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.Dispatchers
 import com.example.trailmind.ui.map.MapViewModel
@@ -52,6 +53,7 @@ import com.example.trailmind.ui.places.PlacesViewModel
 import com.example.trailmind.ui.places.WriteReviewScreen
 import com.example.trailmind.ui.plan.ItineraryScreen
 import com.example.trailmind.ui.plan.PlanTripScreen
+import com.example.trailmind.ui.plan.PlanWizardScreen
 import com.example.trailmind.ui.plan.PlanTripViewModel
 import com.example.trailmind.ui.splash.SplashScreen
 import com.example.trailmind.ui.splash.SplashStatus
@@ -124,8 +126,10 @@ fun AppNavigator() {
         MapActions(
             showAll = { mapVm.showAll(); navController.navigate(Routes.MAP) },
             showRoute = { stops -> mapVm.showRoute(stops); navController.navigate(Routes.MAP) },
-            focus = { name -> mapVm.focus(name); navController.navigate(Routes.MAP) }
+            focus = { name -> mapVm.focus(name); navController.navigate(Routes.MAP) },
+            showRouteFrom = { stops, city -> mapVm.showRouteFrom(stops, city); navController.navigate(Routes.MAP) }
         )
+
     }
 
     // go to a route and drop everything behind it, so Back can't return to login/splash
@@ -244,19 +248,20 @@ fun AppNavigator() {
 
         composable(Routes.TRIP_CHAT) {
             val nationality = remember { nationalityCategory(tokenStore.getUser()?.nationality) }
-            ChatTripScreen(
+            ChatBotScreen(
                 defaultNationality = nationality,
                 onBack = { navController.popBackStack() },
                 onResult = { navController.navigate(Routes.ITINERARY) },
                 onUseForm = { navController.navigate(Routes.TRIP_WIZARD) },
+                onShowRoute = { stops, city -> mapVm.showRouteFrom(stops, city); navController.navigate(Routes.MAP) },
+                onShowHotels = { name -> navController.navigate(Routes.hotels(name)) },
                 planVm = planVm
             )
         }
 
         composable(Routes.TRIP_WIZARD) {
             val nationality = remember { nationalityCategory(tokenStore.getUser()?.nationality) }
-            PlanTripScreen(
-                isChat = false,
+            PlanWizardScreen(
                 defaultNationality = nationality,
                 onBack = { navController.popBackStack() },
                 onResult = { navController.navigate(Routes.ITINERARY) },

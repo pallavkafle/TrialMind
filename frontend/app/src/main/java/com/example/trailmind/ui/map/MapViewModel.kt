@@ -15,7 +15,7 @@ data class MapPoint(val lat: Double, val lon: Double, val title: String, val sni
 // what the map is showing: every destination, the route of one trip, or one place in focus
 sealed interface MapMode {
     data object All : MapMode
-    data class Route(val stops: List<String>) : MapMode
+    data class Route(val stops: List<String>, val startCity: String? = null) : MapMode
     data class Focus(val name: String) : MapMode
 }
 
@@ -23,8 +23,10 @@ sealed interface MapMode {
 class MapActions(
     val showAll: () -> Unit,
     val showRoute: (List<String>) -> Unit,
-    val focus: (String) -> Unit
+    val focus: (String) -> Unit,
+    val showRouteFrom: (List<String>, String?) -> Unit = { _, _ -> }
 )
+
 
 val LocalMapActions = compositionLocalOf { MapActions(showAll = {}, showRoute = {}, focus = {}) }
 
@@ -75,6 +77,9 @@ class MapViewModel : ViewModel() {
 
     fun showRoute(stops: List<String>) {
         _mode.value = MapMode.Route(stops)
+    }
+    fun showRouteFrom(stops: List<String>, startCity: String?) {
+        _mode.value = MapMode.Route(stops, startCity)
     }
 
     fun focus(name: String) {

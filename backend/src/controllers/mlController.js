@@ -122,4 +122,31 @@ const parseTrip = asyncHandler(async (req, res) => {
   res.json({ success: true, data });
 });
 
-module.exports = { health, destinations, budget, route, itinerary, analyzeReview, parseTrip };
+// keeps only role + text, with sane limits, before anything reaches the ML service
+const cleanMessages = (raw) => {
+  if (!Array.isArray(raw)) return null;
+  const msgs = raw
+    .filter((m) => m && (m.role === "user" || m.role === "assistant") && typeof m.text === "string")
+    .map((m) => ({ role: m.role, text: m.text.trim().slice(0, 1000) }))
+    .filter((m) => m.text.length > 0)
+    .slice(-12);
+  return msgs.length ? msgs : null;
+};
+
+// POST /api/ml/chat/turn   body: { messages: [{role, text}] }
+const chatTurn = asyncHandler(async (req, res) => {
+  const messages = cleanMessages(req.body.messages);
+  if (!messages) return res.status(400).json({ success: false, message: "Send at least one message" });
+  const data = await callMl("/chat/turn", { method: "POST", body: { messages }, timeoutMs: 45000 });
+  res.json({ success: true, data });
+});
+
+// POST /api/ml/chat   body: { messages: [{role, text}] }   (general questions, no streaming yet)
+const chat = asyncHandler(async (req, res) => {
+  const messages = cleanMessages(req.body.messages);
+  if (!messages) return res.status(400).json({ success: false, message: "Send at least one message" });
+  const data = await callMl("/chat", { method: "POST", body: { messages }, timeoutMs: 70000 });
+  res.json({ success: true, data });
+});
+
+module.exports = { health, destinations, budget, route, itinerary, analyzeReview, parseTrip, chatTurn, chat };

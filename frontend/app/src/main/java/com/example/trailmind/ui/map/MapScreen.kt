@@ -35,6 +35,10 @@ import org.osmdroid.views.MapView
 import org.osmdroid.views.overlay.CopyrightOverlay
 import org.osmdroid.views.overlay.Marker
 import org.osmdroid.views.overlay.Polyline
+import android.graphics.DashPathEffect
+import androidx.compose.runtime.saveable.rememberSaveable
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 private val NEPAL_BOX = BoundingBox(30.6, 88.3, 26.2, 79.9)   // north, east, south, west
 
@@ -97,9 +101,26 @@ private fun pin(ctx: Context, color: Int, sizeDp: Int, square: Boolean): Drawabl
     }
 }
 
-private fun redraw(mv: MapView, items: List<MapItem>, line: List<GeoPoint>, focusTitle: String?) {
+private fun redraw(mv: MapView, items: List<MapItem>, line: List<GeoPoint>, legs: List<Leg>, focusTitle: String?) {
     mv.overlays.removeAll { it !is CopyrightOverlay }
-    if (line.size >= 2) {
+    if (legs.isNotEmpty()) {
+        // real paths: blue road, green trail, orange dashed flight
+        legs.forEach { leg ->
+            mv.overlays.add(Polyline().apply {
+                setPoints(leg.points)
+                outlinePaint.strokeWidth = 10f
+                when (leg.type) {
+                    LegType.ROAD -> outlinePaint.color = android.graphics.Color.parseColor("#1F5C8B")
+                    LegType.TRAIL -> outlinePaint.color = android.graphics.Color.parseColor("#2E7D32")
+                    LegType.FLIGHT -> {
+                        outlinePaint.color = android.graphics.Color.parseColor("#E67E22")
+                        outlinePaint.pathEffect = DashPathEffect(floatArrayOf(25f, 20f), 0f)
+                    }
+                }
+            })
+        }
+    } else if (line.size >= 2) {
+        // fallback while legs load or if none could be found: straight line
         mv.overlays.add(Polyline().apply {
             setPoints(line)
             outlinePaint.color = ROUTE_LINE
@@ -205,15 +226,47 @@ fun MapScreen(
     val byName = destinations.associateBy { it.name }
     val m = mode
 
+    // real road / trail / flight legs for Route mode (network calls run off the main thread)
+    var legs by remember { mutableStateOf<List<Leg>>(emptyList()) }
+    var legNote by remember { mutableStateOf("") }
+    var legLoading by remember { mutableStateOf(false) }
+    LaunchedEffect(m, destinations.isNotEmpty()) {
+        legs = emptyList()
+        legNote = ""
+        val route = m as? MapMode.Route
+        if (route == null || destinations.isEmpty()) return@LaunchedEffect
+        val places = ArrayList<MapPlace>()
+        route.startCity?.let { c -> CityPoints.forStartingCity(c)?.let { places.add(it) } }
+        route.stops.mapNotNull { byName[it] }.forEach {
+            places.add(MapPlace(it.name, it.latitude, it.longitude, it.category, it.altitude_m))
+        }
+        if (places.size < 2) return@LaunchedEffect
+        legLoading = true
+        val result = withContext(Dispatchers.IO) { LegPlanner.planTrip(places) }
+        legs = result.legs
+        legNote = result.note
+        legLoading = false
+    }
+
     val items = ArrayList<MapItem>()
     val line = ArrayList<GeoPoint>()
     when (m) {
         is MapMode.Route -> {
             val stops = m.stops.mapNotNull { byName[it] }
+            val startPlace = m.startCity?.let { CityPoints.forStartingCity(it) }
+            if (startPlace != null) {
+                items.add(
+                    MapItem(
+                        startPlace.lat, startPlace.lon, "Start: ${startPlace.name}",
+                        "Starting city", START_GREEN, 22, false
+                    )
+                )
+                line.add(GeoPoint(startPlace.lat, startPlace.lon))
+            }
             stops.forEachIndexed { i, d ->
-                val color = when (i) {
-                    0 -> START_GREEN
-                    stops.lastIndex -> END_RED
+                val color = when {
+                    i == 0 && startPlace == null -> START_GREEN
+                    i == stops.lastIndex -> END_RED
                     else -> STOP_BLUE
                 }
                 items.add(
@@ -278,10 +331,10 @@ fun MapScreen(
                     }
                 },
                 update = { mv ->
-                    val drawKey = listOf(items, line, focusTitle).hashCode()
+                    val drawKey = listOf(items, line, legs, focusTitle).hashCode()
                     if (holder.drawKey != drawKey) {
                         holder.drawKey = drawKey
-                        redraw(mv, items, line, focusTitle)
+                        redraw(mv, items, line, legs, focusTitle)
                     }
                     val cameraKey = Pair(m, destinations.isNotEmpty())
                     if (holder.cameraKey != cameraKey && destinations.isNotEmpty()) {
@@ -321,7 +374,7 @@ fun MapScreen(
                         )
                     }
                 }
-                if (loading) {
+                if (loading || legLoading) {
                     LinearProgressIndicator(Modifier.fillMaxWidth().padding(top = 6.dp))
                 }
             }
@@ -360,7 +413,11 @@ fun MapScreen(
                         color = MaterialTheme.colorScheme.surface.copy(alpha = 0.92f)
                     ) {
                         Text(
-                            "Route lines are straight lines between stops; real road distance is longer.",
+                            if (legs.isNotEmpty())
+                                "Blue: road. Green: trail. Orange dashed: flight." +
+                                        (if (legNote.isNotEmpty()) " $legNote" else "")
+                            else if (legLoading) "Finding the real road and trail paths..."
+                            else "No mapped path found, so straight lines are shown between stops.",
                             fontSize = 11.sp,
                             modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
                         )

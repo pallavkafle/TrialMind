@@ -34,8 +34,9 @@ const authLimiter = limiter(15 * 60 * 1000, 20, "Too many attempts, try again in
 });
 const mlLimiter = limiter(60 * 1000, 60, "Too many requests, please wait a moment");
 const itineraryLimiter = limiter(60 * 1000, 10, "Itinerary requests are limited to 10 per minute");
+const chatLimiter = limiter(60 * 1000, 20, "Chat requests are limited to 20 per minute");
 const reviewLimiter = limiter(60 * 60 * 1000, 20, "Review limit reached, try again later");
 
 module.exports = {
-  helmetMw, corsMw, httpsOnly, apiLimiter, authLimiter, mlLimiter, itineraryLimiter, reviewLimiter,
+  helmetMw, corsMw, httpsOnly, apiLimiter, authLimiter, mlLimiter, itineraryLimiter, reviewLimiter, chatLimiter,
 };
